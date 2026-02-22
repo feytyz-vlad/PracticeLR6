@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: layout}">
+<body>
+<main th:fragment="content">
+    <div class="container py-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 th:text="${title != null ? title : 'Автомобілі'}">Автомобілі</h1>
+            <div th:if="${session.userRole != null and session.userRole.name() == 'ADMIN'}">
+                <a th:href="@{/cars/add}" class="btn btn-primary">
+                    <i class="fas fa-plus me-2"></i>Додати автомобіль
+                </a>
+            </div>
+        </div>
+
+        <!-- Фільтри -->
+        <div class="card mb-4 shadow-sm">
+            <div class="card-body">
+                <h6 class="card-title mb-3"><i class="fas fa-filter me-2"></i>Фільтри пошуку</h6>
+                <form th:action="@{/cars/search}" method="get" class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label">Бренд</label>
+                        <input type="text" class="form-control" name="brand"
+                               th:value="${searchBrand}" placeholder="Toyota, BMW...">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Коробка передач</label>
+                        <select class="form-select" name="transmission">
+                            <option value="">Всі</option>
+                            <!-- передається з контролера через model.addAttribute("transmissionTypes") -->
+                            <th:block th:if="${transmissionTypes != null}">
+                                <option th:each="type : ${transmissionTypes}"
+                                        th:value="${type.name()}"
+                                        th:text="${type.displayName}"
+                                        th:selected="${searchTransmission != null and searchTransmission == type}">
+                                </option>
+                            </th:block>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Тип палива</label>
+                        <select class="form-select" name="fuel">
+                            <option value="">Всі</option>
+                            <th:block th:if="${fuelTypes != null}">
+                                <option th:each="type : ${fuelTypes}"
+                                        th:value="${type.name()}"
+                                        th:text="${type.displayName}"
+                                        th:selected="${searchFuel != null and searchFuel == type}">
+                                </option>
+                            </th:block>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Макс. ціна (грн/день)</label>
+                        <input type="number" class="form-control" name="maxPrice"
+                               th:value="${searchMaxPrice}" placeholder="3000" min="0">
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-search me-2"></i>Шукати
+                        </button>
+                        <a th:href="@{/cars/available}" class="btn btn-outline-secondary ms-2">
+                            <i class="fas fa-times me-1"></i>Скинути
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Порожній результат -->
+        <div th:if="${cars == null or cars.isEmpty()}" class="alert alert-info">
+            <i class="fas fa-info-circle me-2"></i>Автомобілів не знайдено
+        </div>
+
+        <!-- Картки автомобілів -->
+        <div class="row" th:if="${cars != null and !cars.isEmpty()}">
+            <div class="col-md-6 col-lg-4 mb-4" th:each="car : ${cars}">
+                <div class="card h-100 shadow-sm">
+                    <div class="position-relative">
+                        <img th:src="${car.imageUrl != null ? car.imageUrl : 'https://via.placeholder.com/400x250/e9ecef/6c757d?text=AutoRent'}"
+                             class="card-img-top" alt="Car" style="height: 200px; object-fit: cover;">
+                        <span class="badge position-absolute top-0 end-0 m-2"
+                              th:classappend="${car.status != null and car.status.name() == 'AVAILABLE'} ? 'bg-success' : 'bg-secondary'">
+                            <span th:text="${car.status != null ? car.status.displayName : 'N/A'}">Статус</span>
+                        </span>
+                    </div>
+                    <div class="card-body">
+                        <h5 class="card-title" th:text="${car.fullName != null ? car.fullName : car.brand + ' ' + car.model}">Car Name</h5>
+                        <ul class="list-unstyled small text-muted">
+                            <li>
+                                <i class="fas fa-id-card me-2"></i>
+                                <span th:text="${car.registrationNumber}">AA1234BB</span>
+                            </li>
+                            <li>
+                                <i class="fas fa-cog me-2"></i>
+                                <span th:text="${car.transmissionType != null ? car.transmissionType.displayName : ''}">КПП</span>
+                            </li>
+                            <li>
+                                <i class="fas fa-gas-pump me-2"></i>
+                                <span th:text="${car.fuelType != null ? car.fuelType.displayName : ''}">Паливо</span>
+                            </li>
+                            <li>
+                                <i class="fas fa-users me-2"></i>
+                                <span th:text="${car.seatsCount}">5</span> місць
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="card-footer bg-white border-0">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h5 class="text-primary mb-0">
+                                <span th:text="${car.dailyRate}">1000</span> грн/день
+                            </h5>
+                            <div class="d-flex gap-1">
+                                <a th:href="@{/cars/{id}(id=${car.carId})}" class="btn btn-sm btn-outline-primary">
+                                    Детальніше
+                                </a>
+                                <a th:if="${car.status != null and car.status.name() == 'AVAILABLE' and session.userId != null}"
+                                   th:href="@{/orders/create(carId=${car.carId})}"
+                                   class="btn btn-sm btn-primary">
+                                    Орендувати
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+</body>
+</html>
